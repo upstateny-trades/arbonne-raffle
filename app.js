@@ -79,7 +79,7 @@ async function loadData() {
 }
 const mobileMenu = $('mobileMenuButton');
 const sidebar = document.querySelector('.sidebar');
-const mobileViewport = matchMedia('(max-width: 800px)');
+const mobileViewport = matchMedia('(max-width: 1024px)');
 function setMenuOpen(open, restoreFocus = false) {
   const isOpen = open && mobileViewport.matches;
   sidebar.classList.toggle('open', isOpen);
@@ -551,6 +551,8 @@ $('clearFilters').addEventListener('click', () => { $('leadSearch').value=''; $(
 $('exportButton').addEventListener('click', exportCsv);
 mobileMenu.addEventListener('click', () => setMenuOpen(!sidebar.classList.contains('open')));
 $('navScrim')?.addEventListener('click', () => setMenuOpen(false, true));
+document.addEventListener("click", e => { if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && !mobileMenu.contains(e.target)) setMenuOpen(false); });
+document.addEventListener("touchstart", e => { if (sidebar.classList.contains("open") && !sidebar.contains(e.target) && !mobileMenu.contains(e.target)) setMenuOpen(false); }, { passive: true });
 mobileViewport.addEventListener('change', () => setMenuOpen(false));
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && sidebar.classList.contains('open')) setMenuOpen(false, true);

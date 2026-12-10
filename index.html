@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="raffle-styles-v5.css" />
   <style>
 :root{--ink:#302630;--muted:#635763;--rose:#704468;--rose-dark:#523451;--rose-pale:#f2e9f1;--cream:#f8f5f1;--paper:#fffdfb;--line:#e9dfe6;--shadow:0 6px 22px #5234510b}
 ::selection{color:#302630;background:#f5d6bd}
@@ -56,8 +56,8 @@ body{color:var(--ink);background:var(--cream)}
     }
     @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
   </style>
-  <script src="config.js"></script>
-  <script type="module" src="app.js?v=mobile-nav-2"></script>
+  <script src="raffle-config-v5.js"></script>
+  <script type="module" src="raffle-app-v5.js"></script>
 </head>
 <body>
   <div id="loginScreen" class="login-screen hidden">
@@ -72,7 +72,7 @@ body{color:var(--ink);background:var(--cream)}
       </div>
       <div class="login-copy">
         <p class="eyebrow">YOUR PRIVATE DASHBOARD</p>
-        <h1>Welcome back.</h1>
+        <h1 id="loginTitle">Welcome back.</h1>
         <p>Sign in to manage raffle boxes, leads, and parties.</p>
       </div>
       <form id="loginForm" class="login-form">
@@ -82,6 +82,17 @@ body{color:var(--ink);background:var(--cream)}
         <input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required />
         <div id="loginError" class="form-error" role="alert"></div>
         <button class="button button-primary login-submit" type="submit">Sign in <span>↗</span></button>
+      </form>
+      <form id="setupForm" class="login-form hidden">
+        <h2>Set up your account</h2>
+        <p class="muted">Enter the email address and one-time code from your invite, then choose a password.</p>
+        <label for="setupEmail">Invited email</label><input id="setupEmail" type="email" autocomplete="username" required />
+        <label for="setupCode">One-time code</label><input id="setupCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required />
+        <label for="setupPassword">New password</label><input id="setupPassword" type="password" autocomplete="new-password" minlength="12" required />
+        <label for="setupConfirm">Confirm password</label><input id="setupConfirm" type="password" autocomplete="new-password" minlength="12" required />
+        <div id="setupError" class="form-error" role="alert"></div>
+        <button class="button button-primary login-submit" type="submit">Set password</button>
+        <button class="text-button" type="button" id="leaveSetup">Back to sign in</button>
       </form>
       <p class="login-footnote"><span class="lock-dot">●</span> Private workspace. Sign-in required.</p>
     </div>
@@ -99,7 +110,7 @@ body{color:var(--ink);background:var(--cream)}
         <button class="nav-item" data-page="leads"><span class="nav-icon">♡</span> All leads <span id="navLeadCount" class="nav-count">0</span></button>
         <button class="nav-item" data-page="boxes"><span class="nav-icon">▤</span> Raffle boxes</button>
         <button class="nav-item" data-page="parties"><span class="nav-icon">✧</span> Parties</button>
-        <button class="nav-item" data-page="team"><span class="nav-icon">✦</span> Team</button>
+        <button class="nav-item" data-owner-only data-page="team"><span class="nav-icon">✦</span> Team</button>
         <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span> Settings</button>
       </nav>
       <div class="sidebar-bottom">
@@ -112,7 +123,7 @@ body{color:var(--ink);background:var(--cream)}
     <main class="main-content">
       <header class="topbar">
         <div class="topbar-left"><button id="mobileMenuButton" class="mobile-menu" type="button" aria-label="Open menu" aria-controls="workspaceNav" aria-expanded="false">☰</button><div><div id="breadcrumb" class="breadcrumb">WORKSPACE / OVERVIEW</div><h2 id="pageTitle">Overview</h2></div></div>
-        <div class="topbar-right"><div class="today-label" id="todayLabel"></div><div class="avatar">A</div><div class="admin-label"><strong>Admin</strong><span>Owner account</span></div></div>
+        <div class="topbar-right"><div class="today-label" id="todayLabel"></div><div class="avatar" id="accountAvatar">A</div><div class="admin-label"><strong id="accountName">Admin</strong><span id="accountRole">Owner account</span></div></div>
       </header>
 
       <section id="overviewPage" class="page-view">
@@ -164,22 +175,33 @@ body{color:var(--ink);background:var(--cream)}
       </section>
 
       <section id="teamPage" class="page-view hidden">
-        <div class="page-intro-row"><div><p class="eyebrow">TEAM</p><h1>Your team</h1><p class="muted">Team members enter their own leads through the QR self-entry link.</p></div></div>
+        <div class="page-intro-row"><div><p class="eyebrow">TEAM</p><h1>Your team</h1><p class="muted">Invite teammates to their own workspace and manage access.</p></div></div>
         <div class="content-card">
-          <div class="results-caption"><span id="teamResultCount">0 team members</span><span>Add each person who collects entries.</span></div>
-          <form id="teamForm" class="inline-form"><input id="teamName" type="text" placeholder="Team member's name" required /><button class="button button-primary" type="submit">＋ Add</button></form>
-          <div class="table-wrap leads-table-wrap"><table><thead><tr><th>NAME</th><th>LEADS ENTERED</th><th>ACTIVE</th><th></th></tr></thead><tbody id="teamBody"></tbody></table></div>
-          <div id="teamEmpty" class="empty-state hidden"><div class="empty-illustration">✦</div><h4>No team members yet.</h4><p>Add the girls on your team so they can be credited for their own leads.</p></div>
+          <div class="team-invite-panel">
+            <h3>Invite a teammate</h3>
+            <p class="muted">Teammates’ leads stay private.</p>
+            <p id="accountInviteHeld" class="muted">Setup invites are not available yet.</p>
+            <form id="accountInviteForm" class="login-form team-invite-form hidden">
+              <div><label for="inviteMemberName">Name</label><input id="inviteMemberName" required maxlength="100" autocomplete="off" /></div>
+              <div><label for="inviteMemberEmail">Email</label><input id="inviteMemberEmail" type="email" required maxlength="254" autocomplete="off" /></div>
+              <button type="submit" class="button button-primary">Send setup invite</button>
+            </form>
+            <p class="form-error" id="accountInviteError" role="alert"></p>
+            <p id="accountInviteResult" class="hidden" role="status"></p>
+          </div>
+          <div class="results-caption"><span id="teamResultCount">0 team members</span><span>Lead counts aren’t shared.</span></div>
+          <div class="table-wrap leads-table-wrap"><table><thead><tr><th>NAME</th><th>ACCESS</th><th></th></tr></thead><tbody id="teamBody"></tbody></table></div>
+          <div id="teamEmpty" class="empty-state hidden"><div class="empty-illustration">✦</div><h4>No team members yet.</h4><p>Send a setup invite to add your first teammate.</p></div>
         </div>
       </section>
 
       <section id="settingsPage" class="page-view hidden">
         <div class="page-intro-row"><div><p class="eyebrow">MAKE IT YOUR OWN</p><h1>Settings</h1><p class="muted">Manage the information email sent to interested leads.</p></div></div>
         <div class="settings-grid">
-          <div class="content-card settings-card"><div class="settings-icon">✉</div><p class="eyebrow">FOLLOW-UP EMAIL</p><h3>Arbonne business information PDF</h3><p class="muted">Upload the PDF she wants to share. The lead's email button will send this file with a prepared message.</p><div class="upload-area"><input id="pdfUpload" type="file" accept="application/pdf" /><label for="pdfUpload"><span class="upload-symbol">↑</span><strong id="pdfUploadLabel">Choose your Arbonne PDF</strong><small>PDF file only · Upload replaces the current file</small></label></div><div id="pdfStatus" class="inline-status">No PDF uploaded yet.</div></div>
+          <div class="content-card settings-card" data-owner-only><div class="settings-icon">✉</div><p class="eyebrow">FOLLOW-UP EMAIL</p><h3>Arbonne business information PDF</h3><p class="muted">Upload the PDF she wants to share. The lead's email button will send this file with a prepared message.</p><div class="upload-area"><input id="pdfUpload" type="file" accept="application/pdf" /><label for="pdfUpload"><span class="upload-symbol">↑</span><strong id="pdfUploadLabel">Choose your Arbonne PDF</strong><small>PDF file only · Upload replaces the current file</small></label></div><div id="pdfStatus" class="inline-status">No PDF uploaded yet.</div></div>
           <div class="content-card settings-card"><div class="settings-icon blush-icon">▤</div><p class="eyebrow">SELF-ENTRY LINK</p><h3>QR self-entry</h3><p class="muted">People at a box can enter the raffle from their phone. Each box's card has its own QR code. The general entry link is:</p><div class="link-row"><input id="entryLinkInput" type="text" readonly /><button class="text-button" id="copyEntryLink" type="button">Copy</button></div><p class="muted small" style="margin-top:12px">Entries made through this link appear in All leads with the box already linked.</p></div>
         </div>
-        <div class="content-card email-preview-card"><p class="eyebrow">PREPARED MESSAGE</p><h3>What the lead receives</h3><div class="email-preview"><div><span>Subject</span><strong>A little more about Arbonne</strong></div><div><span>Message</span><p>Hi [First Name],<br /><br />It was so nice connecting with you! As promised, I'm sharing a PDF with a little more information about how the Arbonne business works. Take a look whenever you have a moment, and feel free to reach out with any questions.<br /><br />Warmly,<br />Your Arbonne Consultant</p></div><div><span>Attachment</span><strong>Arbonne business information.pdf</strong></div></div><p class="muted tiny">The person must have an email address and have agreed to receive the information email before the send button is enabled.</p></div>
+        <div class="content-card email-preview-card" data-owner-only><p class="eyebrow">PREPARED MESSAGE</p><h3>What the lead receives</h3><div class="email-preview"><div><span>Subject</span><strong>A little more about Arbonne</strong></div><div><span>Message</span><p>Hi [First Name],<br /><br />It was so nice connecting with you! As promised, I'm sharing a PDF with a little more information about how the Arbonne business works. Take a look whenever you have a moment, and feel free to reach out with any questions.<br /><br />Warmly,<br />Your Arbonne Consultant</p></div><div><span>Attachment</span><strong>Arbonne business information.pdf</strong></div></div><p class="muted tiny">The person must have an email address and have agreed to receive the information email before the send button is enabled.</p></div>
       </section>
     </main>
   </div>
@@ -193,7 +215,7 @@ body{color:var(--ink);background:var(--cream)}
         <div class="form-field"><label for="leadBox">Raffle box location</label><select id="leadBox"><option value="">Not linked to a box</option></select></div>
         <div class="form-field"><label for="leadDate">Date collected <span>*</span></label><input id="leadDate" type="date" required /></div>
         <div class="form-field"><label for="leadType">Opportunity type</label><select id="leadType"><option value="customer">Potential customer</option><option value="team">Potential team member</option><option value="unsure">Not sure yet</option></select></div>
-        <div class="form-field"><label for="leadTeam">Entered by (team)</label><select id="leadTeam"><option value="">—</option></select></div>
+        <div class="form-field" data-owner-only><label for="leadTeam">Entered by (team)</label><select id="leadTeam"><option value="">—</option></select></div>
         <div class="form-field full-field"><label for="leadNotes">Notes</label><textarea id="leadNotes" rows="3" placeholder="Anything helpful to remember about this person..."></textarea></div>
         <div class="form-field full-field consent-field"><label class="checkbox-label"><input id="leadEmailConsent" type="checkbox" /><span>They agreed to receive the Arbonne business information by email.</span></label><small>Only check this when the person has given permission.</small></div>
         <div class="form-field full-field" id="photoField"><label for="leadPhoto">Photo of the paper entry</label><input id="leadPhoto" type="file" accept="image/*" /><div id="photoExisting" class="muted small"></div></div>

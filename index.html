@@ -10,8 +10,26 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Great+Vibes&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    .nav-scrim { display: none; }
+    @media (max-width: 800px) {
+      .sidebar { visibility: hidden; overflow-y: auto; overscroll-behavior: contain; z-index: 22; padding-top: 72px; transform: translateX(-105%); box-shadow: none; }
+      .sidebar.open { visibility: visible; transform: translateX(0); box-shadow: 10px 0 30px rgba(30,20,25,.15); }
+      .sidebar.open + .nav-scrim { display: block; position: fixed; inset: 0; z-index: 21; background: rgba(46,36,42,.28); touch-action: none; }
+      .sidebar-brand { padding-bottom: 28px; }
+      .sidebar-bottom { padding-top: 16px; }
+      .mobile-menu { width: 44px; height: 44px; padding: 0; flex: 0 0 44px; border-radius: 8px; font-size: 24px; text-align: center; }
+      .mobile-menu[aria-expanded="true"] { position: fixed; top: 14px; left: 16px; z-index: 23; background: #f5e9ec; }
+      .topbar:has(.mobile-menu[aria-expanded="true"]) .topbar-left { padding-left: 56px; }
+      .box-card { min-width: 0; }
+      .box-card h3, .box-meta, .box-lead-count { overflow-wrap: anywhere; }
+      .box-lead-count, .box-card-actions { flex-wrap: wrap; gap: 8px 14px; }
+      .box-card-actions button { min-height: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+  </style>
   <script src="config.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=mobile-nav-1"></script>
 </head>
 <body>
   <div id="loginScreen" class="login-screen hidden">
@@ -43,7 +61,7 @@
   </div>
 
   <div id="appShell" class="app-shell hidden">
-    <aside class="sidebar">
+    <aside class="sidebar" id="workspaceNav">
       <div class="sidebar-brand">
         <div class="brand-mark">a</div>
         <div><div class="brand-name">ARBONNE <span>LEADS</span></div><div class="brand-subtitle">Raffle workspace</div></div>
@@ -62,10 +80,11 @@
         <button id="logoutButton" class="logout-button"><span>↪</span> Sign out</button>
       </div>
     </aside>
+    <div class="nav-scrim" id="navScrim" aria-hidden="true"></div>
 
     <main class="main-content">
       <header class="topbar">
-        <div class="topbar-left"><button id="mobileMenuButton" class="mobile-menu" aria-label="Open menu">☰</button><div><div id="breadcrumb" class="breadcrumb">WORKSPACE / OVERVIEW</div><h2 id="pageTitle">Overview</h2></div></div>
+        <div class="topbar-left"><button id="mobileMenuButton" class="mobile-menu" type="button" aria-label="Open menu" aria-controls="workspaceNav" aria-expanded="false">☰</button><div><div id="breadcrumb" class="breadcrumb">WORKSPACE / OVERVIEW</div><h2 id="pageTitle">Overview</h2></div></div>
         <div class="topbar-right"><div class="today-label" id="todayLabel"></div><div class="avatar">A</div><div class="admin-label"><strong>Admin</strong><span>Owner account</span></div></div>
       </header>
 

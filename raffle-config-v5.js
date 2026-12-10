@@ -1,0 +1,1 @@
+window.APP_CONFIG={supabaseUrl:'https://pxdydgvkxsposzwwyqug.supabase.co',supabaseAnonKey:'sb_publishable_mbtGG_9Gw-Ddme63z4G8Og_9bStXNQv',siteUrl:'https://spapartyraffle.com/',inviteEmailEnabled:false};

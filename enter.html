@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f8f3f0" />
+  <title>Enter the Arbonne Raffle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+    .entry-card{width:min(460px,100%);background:#fffdfa;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:30px 26px;text-align:center}
+    .entry-card .brand-mark{margin:0 auto 12px}
+    .entry-title{font-family:'Great Vibes',cursive;font-size:44px;color:#8a5f52;font-weight:400;margin:4px 0 2px}
+    .entry-sub{font-family:'Playfair Display',serif;font-size:22px;color:#40312e;margin:0 0 4px}
+    .entry-note{font-size:11px;color:#a49aa0;margin:0 0 20px}
+    .entry-card form{text-align:left}
+    .entry-card label{display:block;font-size:10px;letter-spacing:.8px;font-weight:700;color:#a89da2;margin:12px 0 6px;text-transform:uppercase}
+    .entry-card input[type=text],.entry-card input[type=tel],.entry-card input[type=email],.entry-card select{width:100%;height:40px;border:1px solid #ece4e1;border-radius:8px;background:#fff;padding:0 12px;font-size:13px;color:var(--ink);box-sizing:border-box}
+    .entry-box-info{background:#f8f1ef;border-radius:8px;padding:10px 13px;font-size:11px;color:#80616b;margin-bottom:4px}
+    .entry-card .button{width:100%;margin-top:18px;justify-content:center}
+    .entry-consent{display:flex;align-items:flex-start;gap:9px;font-size:10px;color:#76644e;line-height:1.5;margin-top:14px;cursor:pointer}
+    .entry-consent input{width:14px;height:14px;margin:1px 0 0;accent-color:#b87788;flex:0 0 14px}
+    .entry-success{text-align:center;padding:26px 6px}
+    .entry-success .big{font-size:46px}
+    .entry-success h2{font-family:'Playfair Display',serif;font-weight:500;margin:10px 0 6px}
+    .entry-success p{font-size:12px;color:#a49aa0;margin:0}
+  </style>
+</head>
+<body>
+  <div class="entry-card">
+    <div id="entryFormWrap">
+      <div class="brand-mark">a</div>
+      <div class="entry-title">You're invited!</div>
+      <p class="entry-sub">Enter the Raffle</p>
+      <p class="entry-note">Free to enter · the winner gets a spa party</p>
+      <div id="entryBoxInfo" class="entry-box-info hidden"></div>
+      <form id="entryForm" novalidate>
+        <label for="entryName">Full name</label>
+        <input id="entryName" type="text" placeholder="Your name" required />
+        <label for="entryPhone">Phone number</label>
+        <input id="entryPhone" type="tel" placeholder="(555) 555-5555" required />
+        <label for="entryEmail">Email (optional)</label>
+        <input id="entryEmail" type="email" placeholder="name@example.com" />
+        <label id="entryTeamLabel" class="hidden" for="entryTeam">Who invited you? (optional)</label>
+        <select id="entryTeam" class="hidden"><option value="">—</option></select>
+        <label class="entry-consent"><input id="entryConsent" type="checkbox" /><span>I agree to receive Arbonne business information by email (only if I gave my email above).</span></label>
+        <div id="entryError" class="form-error" role="alert"></div>
+        <button class="button button-primary" id="entrySubmit" type="submit">Enter the raffle <span>↗</span></button>
+      </form>
+    </div>
+    <div id="entrySuccess" class="entry-success hidden">
+      <div class="big">✿</div>
+      <h2>You're in!</h2>
+      <p>Your entry was saved. Good luck in the drawing!</p>
+    </div>
+  </div>
+  <script src="config.js"></script>
+  <script type="module">
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    const config = window.APP_CONFIG || {};
+    const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const boxId = params.get('box');
+    let box = null;
+    async function init() {
+      if (boxId) {
+        const {data} = await supabase.from('raffle_boxes').select('id, box_number, location').eq('id', boxId).single();
+        if (data) { box = data; $('entryBoxInfo').textContent = `Entering at box #${data.box_number} · ${data.location}`; $('entryBoxInfo').classList.remove('hidden'); }
+      }
+      const {data: members} = await supabase.from('team_members').select('id, name').eq('active', true).order('name');
+      if (members && members.length) {
+        $('entryTeam').innerHTML = '<option value="">—</option>' + members.map(m => `<option value="${m.id}">${m.name.replace(/</g,'&lt;')}</option>`).join('');
+        $('entryTeam').classList.remove('hidden'); $('entryTeamLabel').classList.remove('hidden');
+      }
+    }
+    $('entryForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      $('entryError').textContent = '';
+      const name = $('entryName').value.trim();
+      const phone = $('entryPhone').value.trim();
+      const phoneDigits = phone.replace(/\D/g, '');
+      if (!name || phoneDigits.length < 7) { $('entryError').textContent = 'Please enter your name and a valid phone number.'; return; }
+      const email = $('entryEmail').value.trim();
+      const button = $('entrySubmit'); button.disabled = true; button.textContent = 'Saving…';
+      const {error} = await supabase.from('leads').insert({
+        full_name: name, phone, phone_digits: phoneDigits,
+        email: email || null, box_id: box ? box.id : null,
+        team_id: $('entryTeam').value || null,
+        collected_at: new Date().toISOString().slice(0,10),
+        email_consent: Boolean(email) && $('entryConsent').checked,
+        source: 'qr', created_by: null
+      });
+      button.disabled = false; button.innerHTML = 'Enter the raffle <span>↗</span>';
+      if (error) { $('entryError').textContent = 'Something went wrong: ' + error.message; return; }
+      $('entryFormWrap').classList.add('hidden');
+      $('entrySuccess').classList.remove('hidden');
+    });
+    init();
+  </script>
+</body>
+</html>

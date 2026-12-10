@@ -12,7 +12,10 @@
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <style>
     .nav-scrim { display: none; }
-    @media (max-width: 800px) {
+    @media (max-width: 1024px) {
+      .main-content { margin-left: 0; }
+      .mobile-menu { display: block; }
+      .sidebar { transition: transform .22s ease; }
       .sidebar { visibility: hidden; overflow-y: auto; overscroll-behavior: contain; z-index: 22; padding-top: 72px; transform: translateX(-105%); box-shadow: none; }
       .sidebar.open { visibility: visible; transform: translateX(0); box-shadow: 10px 0 30px rgba(30,20,25,.15); }
       .sidebar.open + .nav-scrim { display: block; position: fixed; inset: 0; z-index: 21; background: rgba(46,36,42,.28); touch-action: none; }
@@ -29,7 +32,7 @@
     @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
   </style>
   <script src="config.js"></script>
-  <script type="module" src="app.js?v=mobile-nav-1"></script>
+  <script type="module" src="app.js?v=mobile-nav-2"></script>
 </head>
 <body>
   <div id="loginScreen" class="login-screen hidden">

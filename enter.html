@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Great+Vibes&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="raffle-styles-v5.css" />
   <style>
 :root{--ink:#302630;--muted:#635763;--rose:#704468;--rose-dark:#523451;--rose-pale:#f2e9f1;--cream:#f8f5f1;--paper:#fffdfb;--line:#e9dfe6;--shadow:0 6px 22px #5234510b}
 ::selection{color:#302630;background:#f5d6bd}
@@ -85,18 +85,19 @@ body{color:var(--ink);background:var(--cream)}
       <p>Your entry was saved. Good luck in the drawing!</p>
     </div>
   </div>
-  <script src="config.js"></script>
+  <script src="raffle-config-v5.js"></script>
   <script type="module">
     import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     const config = window.APP_CONFIG || {};
-    const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey);
+    const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'raffle-public-entry'}});
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
     const boxId = params.get('box');
     let box = null;
     async function init() {
       if (boxId) {
-        const {data} = await supabase.from('raffle_boxes').select('id, box_number, location').eq('id', boxId).single();
+        const {data} = await supabase.rpc('raffle_entry_box',{p_id:boxId}).maybeSingle();
+        if (!data) { $('entryBoxInfo').textContent = 'This raffle box link is unavailable. Ask your host for a fresh QR code.'; $('entryBoxInfo').classList.remove('hidden'); $('entrySubmit').disabled = true; return; }
         if (data) { box = data; $('entryBoxInfo').textContent = `Entering at box #${data.box_number} · ${data.location}`; $('entryBoxInfo').classList.remove('hidden'); }
       }
       const {data: members} = await supabase.from('team_members').select('id, name').eq('active', true).order('name');
@@ -107,6 +108,7 @@ body{color:var(--ink);background:var(--cream)}
     }
     $('entryForm').addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (boxId && !box) return;
       $('entryError').textContent = '';
       const name = $('entryName').value.trim();
       const phone = $('entryPhone').value.trim();

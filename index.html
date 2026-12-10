@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spa Party Raffle | Lead Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rose:#b85c74;
+  --rose-dark:#9c4459;
+  --rose-soft:#f3dfe4;
+  --blush:#fdf7f5;
+  --cream:#fffdfc;
+  --gold:#c9a36a;
+  --sage:#7d9b85;
+  --ink:#4a3b40;
+  --ink-soft:#8a767c;
+  --line:#eedfe2;
+  --shadow:0 2px 14px rgba(156,68,89,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Jost',sans-serif;background:var(--blush);color:var(--ink);min-height:100vh}
+h1,h2,h3,.serif{font-family:'Playfair Display',serif}
+button{font-family:'Jost',sans-serif;cursor:pointer}
+input,select,textarea{font-family:'Jost',sans-serif;font-size:15px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--rose-soft);border-color:var(--rose)}
+label{font-size:13px;font-weight:500;color:var(--ink-soft);display:block;margin-bottom:4px;letter-spacing:.02em}
+.field{margin-bottom:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;border:none;font-size:14px;font-weight:500;letter-spacing:.02em;transition:all .15s}
+.btn-primary{background:var(--rose);color:#fff}
+.btn-primary:hover{background:var(--rose-dark)}
+.btn-soft{background:var(--rose-soft);color:var(--rose-dark)}
+.btn-soft:hover{background:#ecd0d8}
+.btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--line)}
+.btn-ghost:hover{border-color:var(--rose);color:var(--rose)}
+.btn-sm{padding:5px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:default}
+
+/* top nav */
+.topbar{background:var(--cream);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Playfair Display',serif;font-size:21px;font-weight:600;color:var(--rose-dark);text-decoration:none}
+.brand .dot{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--gold));display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{padding:7px 15px;border-radius:999px;text-decoration:none;color:var(--ink-soft);font-size:14px;font-weight:500}
+.nav a.active{background:var(--rose-soft);color:var(--rose-dark)}
+.nav a:hover{color:var(--rose-dark)}
+
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+.card{background:var(--cream);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:22px;margin-bottom:20px}
+.card h2{font-size:22px;color:var(--rose-dark);margin-bottom:14px}
+.muted{color:var(--ink-soft);font-size:14px}
+
+/* stat tiles */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--cream);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat .num{font-family:'Playfair Display',serif;font-size:30px;color:var(--rose-dark)}
+.stat .lbl{font-size:13px;color:var(--ink-soft);letter-spacing:.04em;text-transform:uppercase}
+
+/* follow-up banner */
+.followup{background:linear-gradient(135deg,#fdf0e7,#fbe9ee);border:1px solid #f0dcc8;border-radius:16px;padding:16px 20px;margin-bottom:20px}
+.followup h3{color:#a5643a;font-size:17px;margin-bottom:8px}
+.followup .fu-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px dashed #eccfb8}
+.followup .fu-row:first-of-type{border-top:none}
+
+/* filters */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.filters .field{margin-bottom:0;min-width:140px;flex:1}
+.filters .field.grow{flex:2}
+
+/* table */
+.tblwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);padding:10px 10px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:hover td{background:#fdf3f1}
+.pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill-new{background:#eee;color:#777}
+.pill-called{background:#e8eef9;color:#4a6a9c}
+.pill-hot{background:#fbdce0;color:#b03a4e}
+.pill-maybe{background:#fdf0d9;color:#a5762a}
+.pill-not{background:#eee;color:#999}
+.pill-joined{background:#e2f0e4;color:#3f7a4e}
+.dup{background:#fbe3e3;color:#a33;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin-left:6px}
+.winner{color:var(--gold);font-size:16px}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+.chk{width:18px;height:18px;accent-color:var(--rose)}
+
+/* modal */
+.modal-bg{position:fixed;inset:0;background:rgba(74,59,64,.35);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal{background:var(--cream);border-radius:20px;padding:26px;max-width:520px;width:100%;max-height:92vh;overflow-y:auto;box-shadow:0 12px 50px rgba(0,0,0,.18)}
+.modal h3{font-size:20px;color:var(--rose-dark);margin-bottom:16px}
+.modal .btnrow{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+
+/* login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:var(--cream);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:44px 40px;max-width:400px;width:100%;text-align:center}
+.login-card .dot{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--gold));display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;margin:0 auto 18px}
+.login-card h1{font-size:27px;color:var(--rose-dark);margin-bottom:6px}
+.login-card p{color:var(--ink-soft);margin-bottom:24px;font-size:15px}
+
+/* public entry */
+.entry-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#fdf7f5,#f7e8ec)}
+.entry-card{background:var(--cream);border-radius:24px;box-shadow:0 10px 44px rgba(156,68,89,.13);padding:42px 36px;max-width:440px;width:100%;text-align:center;border:1px solid var(--line)}
+.entry-card h1{font-size:29px;color:var(--rose-dark);margin-bottom:4px}
+.entry-card .sub{color:var(--gold);font-family:'Playfair Display',serif;font-style:italic;font-size:16px;margin-bottom:22px}
+.entry-card form{text-align:left}
+.entry-card .btn-primary{width:100%;justify-content:center;padding:13px;font-size:16px;margin-top:6px}
+.success-check{width:70px;height:70px;border-radius:50%;background:#e2f0e4;color:#3f7a4e;font-size:34px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 22px;border-radius:999px;font-size:14px;z-index:200;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.empty{padding:40px;text-align:center;color:var(--ink-soft)}
+.qrbox{text-align:center;padding:10px}
+.qrbox img{width:230px;height:230px}
+.copyline{display:flex;gap:8px;margin-top:12px}
+.copyline input{flex:1;font-size:13px}
+.interest-btns{display:flex;gap:6px;flex-wrap:wrap}
+.ibtn{padding:5px 13px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:500;color:var(--ink-soft)}
+.ibtn.on-hot{background:#fbdce0;border-color:#e8a3af;color:#b03a4e}
+.ibtn.on-maybe{background:#fdf0d9;border-color:#eccf9a;color:#a5762a}
+.ibtn.on-not{background:#eee;border-color:#ccc;color:#888}
+.ibtn.on-joined{background:#e2f0e4;border-color:#a8cfae;color:#3f7a4e}
+.photo-thumb{max-width:140px;border-radius:12px;border:1px solid var(--line);margin-top:8px}
+.stat-mini{font-size:12.5px;color:var(--ink-soft)}
+@media print{.topbar,.no-print{display:none}.qrbox img{width:340px;height:340px}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+var SUPABASE_URL='https://jrbvadzcbbnubdxxctxi.supabase.co';
+var SUPABASE_KEY='sb_publishable_sDm9T2YVefEvJh_NBoS87g_GM1opArt';
+var SITE_URL='https://upstateny-trades.github.io/arbonne-raffle/';
+var sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+var S={session:null,boxes:[],team:[],leads:[],settings:{},route:'',boxParam:null};
+var STATUSES=[{k:'new',l:'New'},{k:'called',l:'Called'},{k:'hot',l:'Hot'},{k:'maybe',l:'Maybe'},{k:'not',l:'Not interested'},{k:'joined',l:'Joined'}];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function digits(p){var d=String(p||'').replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);return d}
+function toast(msg){var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(function(){t.remove()},2600)}
+function fmtDate(d){if(!d)return'';var p=d.split('-');return p[1]+'/'+p[2]+'/'+p[0].slice(2)}
+function fmtTs(ts){if(!ts)return'';var d=new Date(ts);return(d.getMonth()+1)+'/'+d.getDate()+'/'+String(d.getFullYear()).slice(2)}
+function statusLabel(k){var f=STATUSES.find(function(s){return s.k===k});return f?f.l:k}
+function statusPill(l){var cls=l.is_winner?'pill-hot':'pill-'+(l.status||'new');var txt=l.is_winner?'Winner':statusLabel(l.status);return '<span class="pill '+cls+'">'+esc(txt)+'</span>'}
+function boxOf(l){return S.boxes.find(function(b){return b.id===l.box_id})}
+function teamOf(l){return S.team.find(function(t){return t.id===l.team_id})}
+function dupCounts(){var c={};S.leads.forEach(function(l){var d=l.phone_digits||digits(l.phone);if(d)c[d]=(c[d]||0)+1});return c}
+
+/* ---------- data ---------- */
+async function loadAll(){
+  var b=await sb.from('raffle_boxes').select('*').order('box_number');
+  var t=await sb.from('raffle_team').select('*').order('name');
+  var l=await sb.from('raffle_leads').select('*').order('created_at',{ascending:false});
+  var st=await sb.from('raffle_settings').select('*');
+  S.boxes=b.data||[];S.team=t.data||[];S.leads=l.data||[];
+  S.settings={};(st.data||[]).forEach(function(r){S.settings[r.key]=r.value});
+}
+async function loadPublic(){
+  var b=await sb.from('raffle_boxes').select('*').order('box_number');
+  var t=await sb.from('raffle_team').select('*').order('name');
+  S.boxes=b.data||[];S.team=(t.data||[]).filter(function(m){return m.active});
+}
+
+/* ---------- shell ---------- */
+function render(){
+  var app=document.getElementById('app');
+  var hash=location.hash||'#/';
+  var m=hash.match(/^#\/enter(?:\?box=(\d+))?/);
+  if(m){S.route='enter';S.boxParam=m[1]||null;renderEnter(app);return}
+  if(!S.session){renderLogin(app);return}
+  var page=hash.replace('#/','')||'leads';
+  S.route=page;
+  var nav='<div class="topbar"><div class="topbar-inner">'
+    +'<a class="brand" href="#/"><span class="dot">&#10048;</span>Spa Party Raffle</a>'
+    +'<div class="nav">'
+    +'<a href="#/leads" class="'+(page==='leads'?'active':'')+'">Leads</a>'
+    +'<a href="#/boxes" class="'+(page==='boxes'?'active':'')+'">Boxes</a>'
+    +'<a href="#/parties" class="'+(page==='parties'?'active':'')+'">Parties</a>'
+    +'<a href="#/team" class="'+(page==='team'?'active':'')+'">Team</a>'
+    +'<a href="#/settings" class="'+(page==='settings'?'active':'')+'">Settings</a>'
+    +'</div>'
+    +'<div style="margin-left:auto"><button class="btn btn-ghost btn-sm" onclick="signOut()">Sign out</button></div>'
+    +'</div></div>';
+  var body='';
+  if(page==='boxes')body=viewBoxes();
+  else if(page==='parties')body=viewParties();
+  else if(page==='team')body=viewTeam();
+  else if(page==='settings')body=viewSettings();
+  else body=viewLeads();
+  app.innerHTML=nav+'<div class="wrap">'+body+'</div>';
+  if(page==='leads')restoreFilters();
+}
+
+/* ---------- login ---------- */
+function renderLogin(app){
+  app.innerHTML='<div class="login-wrap"><div class="login-card">'
+    +'<div class="dot">&#10048;</div>'
+    +'<h1>Spa Party Raffle</h1>'
+    +'<p>Lead tracker, private admin sign in</p>'
+    +'<form onsubmit="return doLogin(event)">'
+    +'<div class="field" style="text-align:left"><label>Email</label><input type="email" id="li-email" required autocomplete="username"></div>'
+    +'<div class="field" style="text-align:left"><label>Password</label><input type="password" id="li-pass" required autocomplete="current-password"></div>'
+    +'<button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px">Sign in</button>'
+    +'</form></div></div>';
+}
+async function doLogin(e){
+  e.preventDefault();
+  var email=document.getElementById('li-email').value.trim();
+  var pass=document.getElementById('li-pass').value;
+  var r=await sb.auth.signInWithPassword({email:email,password:pass});
+  if(r.error){toast(r.error.message);return false}
+  S.session=r.data.session;await loadAll();render();return false;
+}
+async function signOut(){await sb.auth.signOut();S.session=null;location.hash='#/';render()}
+
+/* ---------- main leads view ---------- */
+var F={q:'',box:'',from:'',to:'',status:''};
+function viewLeads(){
+  var dups=dupCounts();
+  var leads=S.leads.filter(function(l){
+    if(F.q){var q=F.q.toLowerCase();if(!((l.name||'').toLowerCase().includes(q)||(l.phone||'').includes(q)))return false}
+    if(F.box&&l.box_id!==F.box)return false;
+    if(F.status&&(l.status||'new')!==F.status)return false;
+    if(F.from&&(l.created_at||'')<F.from)return false;
+    if(F.to&&(l.created_at||'')>F.to+'T23:59:59')return false;
+    return true;
+  });
+  var total=S.leads.length,
+      called=S.leads.filter(function(l){return l.called}).length,
+      inter=S.leads.filter(function(l){return l.status==='hot'||l.status==='maybe'}).length,
+      joined=S.leads.filter(function(l){return l.status==='joined'}).length;
+  var fu=S.leads.filter(function(l){
+    return (l.status==='hot'||l.status==='maybe')&&!l.second_touch_at&&(Date.now()-new Date(l.created_at).getTime())>5*864e5;
+  });
+  var html='<div class="stats">'
+    +'<div class="stat"><div class="num">'+total+'</div><div class="lbl">Total leads</div></div>'
+    +'<div class="stat"><div class="num">'+called+'</div><div class="lbl">Called</div></div>'
+    +'<div class="stat"><div class="num">'+inter+'</div><div class="lbl">Interested</div></div>'
+    +'<div class="stat"><div class="num">'+joined+'</div><div class="lbl">Joined</div></div>'
+    +'</div>';
+  if(fu.length){
+    html+='<div class="followup"><h3>&#128276; Second touch: '+fu.length+' interested and waiting for a follow-up</h3>';
+    fu.slice(0,8).forEach(function(l){
+      html+='<div class="fu-row"><strong>'+esc(l.name)+'</strong><span class="muted">'+esc(l.phone)+'</span>'
+        +'<button class="btn btn-soft btn-sm" onclick="secondTouch(\''+l.id+'\')">Mark 2nd touch</button>'
+        +'<button class="btn btn-ghost btn-sm" onclick="textLead(\''+l.id+'\')">Text</button></div>';
+    });
+    html+='</div>';
+  }
+  html+='<div class="card"><div class="filters">'
+    +'<div class="field grow"><label>Search name or phone</label><input id="f-q" placeholder="Search..." value="'+esc(F.q)+'" oninput="F.q=this.value;refreshLeads()"></div>'
+    +'<div class="field"><label>Box / place</label><select id="f-box" onchange="F.box=this.value;refreshLeads()"><option value="">All places</option>'
+    +S.boxes.map(function(b){return '<option value="'+b.id+'"'+(F.box===b.id?' selected':'')+'>#'+b.box_number+' '+esc(b.place)+'</option>'}).join('')
+    +'</select></div>'
+    +'<div class="field"><label>From date</label><input type="date" id="f-from" value="'+F.from+'" onchange="F.from=this.value;refreshLeads()"></div>'
+    +'<div class="field"><label>To date</label><input type="date" id="f-to" value="'+F.to+'" onchange="F.to=this.value;refreshLeads()"></div>'
+    +'<div class="field"><label>Status</label><select id="f-status" onchange="F.status=this.value;refreshLeads()"><option value="">All</option>'
+    +STATUSES.map(function(s){return '<option value="'+s.k+'"'+(F.status===s.k?' selected':'')+'>'+s.l+'</option>'}).join('')
+    +'</select></div>'
+    +'<button class="btn btn-soft" onclick="exportCSV()">Export Excel</button>'
+    +'<button class="btn btn-primary" onclick="openLeadModal()">+ Add lead</button>'
+    +'</div></div>';
+  html+='<div class="card tblwrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Box</th><th>Added</th><th>Called</th><th>Interest</th><th>By</th><th>Actions</th></tr></thead><tbody>';
+  if(!leads.length)html+='<tr><td colspan="8" class="empty">No leads match. Add your first lead with the pink button.</td></tr>';
+  leads.forEach(function(l){
+    var b=boxOf(l),tm=teamOf(l),d=l.phone_digits||digits(l.phone);
+    var isDup=d&&dups[d]>1;
+    html+='<tr>'
+      +'<td><strong>'+esc(l.name)+'</strong>'+(l.is_winner?' <span class="winner" title="Raffle winner">&#9819;</span>':'')+(isDup?'<span class="dup">dup</span>':'')+'</td>'
+      +'<td>'+esc(l.phone)+'</td>'
+      +'<td>'+(b?'#'+b.box_number+' '+esc(b.place):'<span class="muted">-</span>')+'</td>'
+      +'<td class="muted">'+fmtTs(l.created_at)+'</td>'
+      +'<td><input type="checkbox" class="chk" '+(l.called?'checked':'')+' onchange="toggleCalled(\''+l.id+'\',this.checked)"></td>'
+      +'<td><div class="interest-btns">'
+        +['hot','maybe','not','joined'].map(function(k){
+            return '<button class="ibtn'+(l.status===k?' on-'+k:'')+'" onclick="setStatus(\''+l.id+'\',\''+k+'\')">'+statusLabel(k)+'</button>'}).join('')
+      +'</div></td>'
+      +'<td class="muted">'+(tm?esc(tm.name):(l.source==='qr'?'QR form':'Paper'))+'</td>'
+      +'<td><div class="row-actions">'
+        +'<button class="btn btn-soft btn-sm" onclick="emailLead(\''+l.id+'\')">Email</button>'
+        +'<button class="btn btn-soft btn-sm" onclick="textLead(\''+l.id+'\')">Text</button>'
+        +'<button class="btn btn-ghost btn-sm" onclick="openLeadModal(\''+l.id+'\')">Edit</button>'
+      +'</div></td></tr>';
+  });
+  html+='</tbody></table></div>';
+  return html;
+}
+function refreshLeads(){
+  var app=document.querySelector('.wrap');
+  var keep={q:document.getElementById('f-q')};
+  var pos=keep.q?keep.q.selectionStart:null;
+  document.querySelector('.wrap').innerHTML=viewLeads();
+  restoreFilters(pos);
+}
+function restoreFilters(pos){
+  var q=document.getElementById('f-q');
+  if(q&&document.activeElement!==q&&pos!=null){q.focus();q.setSelectionRange(pos,pos)}
+}
+async function toggleCalled(id,val){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var upd={called:val};
+  if(val&&(l.status==='new'))upd.status='called';
+  if(!val&&l.status==='called')upd.status='new';
+  await sb.from('raffle_leads').update(upd).eq('id',id);
+  Object.assign(l,upd);
+  document.querySelector('.wrap').innerHTML=viewLeads();
+}
+async function setStatus(id,k){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var upd={status:k,called:true};
+  await sb.from('raffle_leads').update(upd).eq('id',id);
+  Object.assign(l,upd);
+  document.querySelector('.wrap').innerHTML=viewLeads();
+}
+async function secondTouch(id){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var now=new Date().toISOString();
+  await sb.from('raffle_leads').update({second_touch_at:now}).eq('id',id);
+  l.second_touch_at=now;toast('Second touch marked for '+l.name);
+  document.querySelector('.wrap').innerHTML=viewLeads();
+}
+
+/* ---------- add / edit lead ---------- */
+function openLeadModal(id){
+  var l=id?S.leads.find(function(x){return x.id===id}):null;
+  var bg=document.createElement('div');bg.className='modal-bg';bg.id='leadmodal';
+  bg.innerHTML='<div class="modal"><h3>'+(l?'Edit lead':'Add lead')+'</h3>'
+    +'<div class="field"><label>Name</label><input id="lm-name" value="'+esc(l?l.name:'')+'"></div>'
+    +'<div class="field"><label>Phone</label><input id="lm-phone" value="'+esc(l?l.phone:'')+'" onblur="dupCheck('+(l?'\''+l.id+'\'':'null')+')"><div id="lm-dup" class="muted" style="margin-top:4px"></div></div>'
+    +'<div class="field"><label>Email (optional, for the follow-up email)</label><input id="lm-email" type="email" value="'+esc(l?l.email:'')+'"></div>'
+    +'<div class="field"><label>Raffle box</label><select id="lm-box"><option value="">No box</option>'
+      +S.boxes.map(function(b){return '<option value="'+b.id+'"'+(l&&l.box_id===b.id?' selected':'')+'>#'+b.box_number+' '+esc(b.place)+'</option>'}).join()+'</select></div>'
+    +'<div class="field"><label>Entered by (team member)</label><select id="lm-team"><option value="">Me</option>'
+      +S.team.filter(function(t){return t.active}).map(function(t){return '<option value="'+t.id+'"'+(l&&l.team_id===t.id?' selected':'')+'>'+esc(t.name)+'</option>'}).join()+'</select></div>'
+    +'<div class="field"><label>Notes (called? what did they say?)</label><textarea id="lm-notes" rows="3">'+esc(l?l.notes:'')+'</textarea></div>'
+    +(l?'<div class="field"><label>Paper form photo</label><input type="file" id="lm-photo" accept="image/*"><div id="lm-photo-view"></div></div>':'<div class="muted" style="margin-bottom:10px">Tip: save first, then you can attach a photo of the paper form from Edit.</div>')
+    +'<div class="btnrow">'
+    +(l?'<button class="btn btn-ghost" style="margin-right:auto;color:#a33" onclick="deleteLead(\''+l.id+'\')">Delete</button>':'')
+    +'<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>'
+    +'<button class="btn btn-primary" onclick="saveLead('+(l?'\''+l.id+'\'':'null')+')">Save</button>'
+    +'</div></div>';
+  document.body.appendChild(bg);
+  if(l&&l.photo_path)showPhoto(l);
+}
+function closeModal(){var m=document.getElementById('leadmodal');if(m)m.remove()}
+async function dupCheck(excludeId){
+  var d=digits(document.getElementById('lm-phone').value);
+  var el=document.getElementById('lm-dup');
+  if(!d){el.innerHTML='';return}
+  var r=await sb.from('raffle_leads').select('id,name,box_id').eq('phone_digits',d).limit(5);
+  var hits=(r.data||[]).filter(function(x){return x.id!==excludeId});
+  if(hits.length){
+    el.innerHTML='<span style="color:#a33;font-weight:600">Already in the system:</span> '+hits.map(function(h){var b=S.boxes.find(function(bb){return bb.id===h.box_id});return esc(h.name)+(b?' (box #'+b.box_number+' '+esc(b.place)+')':'')}).join(', ');
+  }else el.innerHTML='<span style="color:#3f7a4e">New number, not in the system yet.</span>';
+}
+async function saveLead(id){
+  var name=document.getElementById('lm-name').value.trim();
+  var phone=document.getElementById('lm-phone').value.trim();
+  if(!name||!phone){toast('Name and phone are needed');return}
+  var row={
+    name:name,phone:phone,phone_digits:digits(phone),
+    email:document.getElementById('lm-email').value.trim(),
+    box_id:document.getElementById('lm-box').value||null,
+    team_id:document.getElementById('lm-team').value||null,
+    notes:document.getElementById('lm-notes').value.trim()
+  };
+  var r;
+  if(id){r=await sb.from('raffle_leads').update(row).eq('id',id).select();}
+  else{row.source='paper';r=await sb.from('raffle_leads').insert(row).select();}
+  if(r.error){toast('Save failed: '+r.error.message);return}
+  var dupEl=document.getElementById('lm-dup');
+  if(!id&&dupEl&&dupEl.textContent.indexOf('Already')===0){
+    if(!confirm('This phone number is already in the system. Save anyway?'))return;
+  }
+  closeModal();toast('Saved');await loadAll();
+  document.querySelector('.wrap').innerHTML=viewLeads();
+}
+async function deleteLead(id){
+  if(!confirm('Delete this lead for good?'))return;
+  await sb.from('raffle_leads').delete().eq('id',id);
+  closeModal();toast('Deleted');await loadAll();
+  document.querySelector('.wrap').innerHTML=viewLeads();
+}
+async function showPhoto(l){
+  var r=await sb.storage.from('raffle-forms').createSignedUrl(l.photo_path,3600);
+  var el=document.getElementById('lm-photo-view');
+  if(el&&r.data)el.innerHTML='<a href="'+r.data.signedUrl+'" target="_blank"><img class="photo-thumb" src="'+r.data.signedUrl+'"></a>';
+}
+document.addEventListener('change',async function(e){
+  if(e.target&&e.target.id==='lm-photo'){
+    var id=document.querySelector('#leadmodal .btn-primary').getAttribute('onclick').match(/'([0-9a-f-]{36})'/);
+    if(!id)return;var leadId=id[1];
+    var file=e.target.files[0];if(!file)return;
+    var ext=(file.name.split('.').pop()||'jpg').toLowerCase();
+    var path=leadId+'.'+ext;
+    var up=await sb.storage.from('raffle-forms').upload(path,file,{upsert:true,contentType:file.type});
+    if(up.error){toast('Photo upload failed: '+up.error.message);return}
+    await sb.from('raffle_leads').update({photo_path:path}).eq('id',leadId);
+    var l=S.leads.find(function(x){return x.id===leadId});if(l)l.photo_path=path;
+    toast('Photo attached');if(l)showPhoto(l);
+  }
+});
+
+/* ---------- email & text ---------- */
+function emailLead(id){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var pdf=S.settings.pdf_url||'';
+  var subj='Your free spa party & how Arbonne works';
+  var body='Hi '+l.name+',\n\nSo lovely connecting with you about the spa party raffle!\n\n'
+    +'As promised, a little about Arbonne and how the business works. Arbonne is a global wellness and beauty company, a Certified B Corporation, and its clean products are sold through Independent Consultants rather than stores. As a consultant you share the products you love and earn weekly commissions on your own sales, plus extra when you build a small team. You set your own schedule and work from your phone or in person, and you can start for as little as $65. There is online training, an app, and a warm community behind you the whole way.\n\n'
+    +(pdf?'I attached a short PDF that explains it all:\n'+pdf+'\n\n':'(Attach the Arbonne PDF here before sending.)\n\n')
+    +'No pressure at all. Any questions, just reply or text me.\n\nWarmly,';
+  if(!pdf)toast('No PDF uploaded yet, add it in Settings');
+  window.location.href='mailto:'+(l.email||'')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+}
+function textLead(id){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var body='Hi '+l.name+', thanks so much for entering the free spa party raffle! It was great connecting. I would love to tell you more about Arbonne whenever you have a minute.';
+  window.location.href='sms:'+l.phone.replace(/[^\d+]/g,'')+'?&body='+encodeURIComponent(body);
+}
+
+/* ---------- export ---------- */
+function exportCSV(){
+  var rows=[['Name','Phone','Email','Box #','Place','Status','Called','Winner','Party booked','Party date','Party done','Notes','Entered by','Source','Added']];
+  S.leads.forEach(function(l){
+    var b=boxOf(l),tm=teamOf(l);
+    rows.push([l.name,l.phone,l.email||'',b?b.box_number:'',b?b.place:'',statusLabel(l.status),l.called?'yes':'no',l.is_winner?'yes':'no',l.party_booked?'yes':'no',l.party_date||'',l.party_done?'yes':'no',(l.notes||'').replace(/\n/g,' '),tm?tm.name:'',l.source||'paper',fmtTs(l.created_at)]);
+  });
+  var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\r\n');
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));
+  a.download='raffle-leads-'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();
+  toast('Exported a copy. Everything stays saved in the app.');
+}
+
+/* ---------- boxes ---------- */
+function viewBoxes(){
+  var html='<div class="card"><h2>Raffle boxes</h2>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">'
+    +'<div class="field" style="width:90px"><label>Box #</label><input id="nb-num" type="number" min="1"></div>'
+    +'<div class="field" style="flex:1;min-width:160px"><label>Place</label><input id="nb-place" placeholder="Dany Nails"></div>'
+    +'<div class="field"><label>From</label><input id="nb-from" type="date"></div>'
+    +'<div class="field"><label>To</label><input id="nb-to" type="date"></div>'
+    +'<button class="btn btn-primary" onclick="addBox()">Add box</button></div></div>';
+  html+='<div class="card tblwrap"><table><thead><tr><th>Box</th><th>Place</th><th>Dates</th><th>Leads</th><th>Stats</th><th>Actions</th></tr></thead><tbody>';
+  if(!S.boxes.length)html+='<tr><td colspan="6" class="empty">No boxes yet. Add box #1 above.</td></tr>';
+  S.boxes.forEach(function(b){
+    var ls=S.leads.filter(function(l){return l.box_id===b.id});
+    var called=ls.filter(function(l){return l.called}).length;
+    var hot=ls.filter(function(l){return l.status==='hot'}).length;
+    var joined=ls.filter(function(l){return l.status==='joined'}).length;
+    html+='<tr><td><strong>#'+b.box_number+'</strong></td><td>'+esc(b.place)+'</td>'
+      +'<td class="muted">'+fmtDate(b.date_from)+' &rarr; '+fmtDate(b.date_to)+'</td>'
+      +'<td>'+ls.length+'</td>'
+      +'<td class="stat-mini">called '+called+' &middot; hot '+hot+' &middot; joined '+joined+'</td>'
+      +'<td><div class="row-actions">'
+      +'<button class="btn btn-soft btn-sm" onclick="showQR('+b.box_number+')">QR code</button>'
+      +'<button class="btn btn-soft btn-sm" onclick="pickWinner(\''+b.id+'\')">Pick winner</button>'
+      +'<button class="btn btn-ghost btn-sm" onclick="editBox(\''+b.id+'\')">Edit</button>'
+      +'<button class="btn btn-ghost btn-sm" style="color:#a33" onclick="deleteBox(\''+b.id+'\')">Delete</button>'
+      +'</div></td></tr>';
+  });
+  html+='</tbody></table></div><p class="muted">Print the QR code and tape it to the box. People scan it and enter themselves, no paper forms needed.</p>';
+  return html;
+}
+async function addBox(){
+  var num=parseInt(document.getElementById('nb-num').value,10);
+  var place=document.getElementById('nb-place').value.trim();
+  if(!num||!place){toast('Box number and place are needed');return}
+  var r=await sb.from('raffle_boxes').insert({box_number:num,place:place,date_from:document.getElementById('nb-from').value||null,date_to:document.getElementById('nb-to').value||null});
+  if(r.error){toast('Could not add: '+r.error.message);return}
+  toast('Box #'+num+' added');await loadAll();render();
+}
+async function editBox(id){
+  var b=S.boxes.find(function(x){return x.id===id});if(!b)return;
+  var place=prompt('Place name:',b.place);if(place==null)return;
+  var from=prompt('From date (YYYY-MM-DD):',b.date_from||'');if(from==null)return;
+  var to=prompt('To date (YYYY-MM-DD):',b.date_to||'');if(to==null)return;
+  await sb.from('raffle_boxes').update({place:place.trim()||b.place,date_from:from||null,date_to:to||null}).eq('id',id);
+  await loadAll();render();
+}
+async function deleteBox(id){
+  if(!confirm('Delete this box? Its leads stay in the system.'))return;
+  await sb.from('raffle_boxes').delete().eq('id',id);
+  await loadAll();render();
+}
+function showQR(num){
+  var url=SITE_URL+'#/enter?box='+num;
+  var qr=qrcode(0,'M');qr.addData(url);qr.make();
+  var bg=document.createElement('div');bg.className='modal-bg';bg.id='leadmodal';
+  bg.innerHTML='<div class="modal qrbox"><h3>Box #'+num+' entry QR</h3>'
+    +'<img src="'+qr.createDataURL(6,4)+'">'
+    +'<div class="copyline no-print"><input readonly value="'+url+'" id="qr-url"><button class="btn btn-soft btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'qr-url\').value);toast(\'Link copied\')">Copy</button></div>'
+    +'<div class="btnrow no-print"><button class="btn btn-ghost" onclick="closeModal()">Close</button><button class="btn btn-primary" onclick="window.print()">Print</button></div></div>';
+  document.body.appendChild(bg);
+}
+async function pickWinner(boxId){
+  var b=S.boxes.find(function(x){return x.id===boxId});
+  var ls=S.leads.filter(function(l){return l.box_id===boxId});
+  if(!ls.length){toast('No leads in this box yet');return}
+  if(!confirm('Draw a random winner from the '+ls.length+' leads at box #'+(b?b.box_number:'')+'?'))return;
+  var w=ls[Math.floor(Math.random()*ls.length)];
+  await sb.from('raffle_leads').update({is_winner:true}).eq('id',w.id);
+  w.is_winner=true;
+  alert('The winner is: '+w.name+' ('+w.phone+')\n\nShe is marked as the winner and now appears on the Parties page.');
+  render();
+}
+
+/* ---------- parties ---------- */
+function viewParties(){
+  var winners=S.leads.filter(function(l){return l.is_winner});
+  var html='<div class="card"><h2>Spa parties</h2><p class="muted" style="margin-bottom:14px">Raffle winners and their free spa parties. Mark booked once the date is set, and done once the party happened.</p>'
+    +'<div class="tblwrap"><table><thead><tr><th>Winner</th><th>Phone</th><th>Box</th><th>Party date</th><th>Booked</th><th>Done</th><th>Contact</th></tr></thead><tbody>';
+  if(!winners.length)html+='<tr><td colspan="7" class="empty">No winners drawn yet. Use "Pick winner" on the Boxes page.</td></tr>';
+  winners.forEach(function(l){
+    var b=boxOf(l);
+    html+='<tr><td><strong>'+esc(l.name)+'</strong></td><td>'+esc(l.phone)+'</td>'
+      +'<td>'+(b?'#'+b.box_number+' '+esc(b.place):'-')+'</td>'
+      +'<td><input type="date" style="width:150px" value="'+(l.party_date||'')+'" onchange="partyField(\''+l.id+'\',\'party_date\',this.value||null)"></td>'
+      +'<td><input type="checkbox" class="chk" '+(l.party_booked?'checked':'')+' onchange="partyField(\''+l.id+'\',\'party_booked\',this.checked)"></td>'
+      +'<td><input type="checkbox" class="chk" '+(l.party_done?'checked':'')+' onchange="partyField(\''+l.id+'\',\'party_done\',this.checked)"></td>'
+      +'<td><div class="row-actions"><button class="btn btn-soft btn-sm" onclick="textLead(\''+l.id+'\')">Text</button><button class="btn btn-soft btn-sm" onclick="emailLead(\''+l.id+'\')">Email</button></div></td></tr>';
+  });
+  html+='</tbody></table></div></div>';
+  return html;
+}
+async function partyField(id,field,val){
+  var l=S.leads.find(function(x){return x.id===id});if(!l)return;
+  var upd={};upd[field]=val;
+  await sb.from('raffle_leads').update(upd).eq('id',id);
+  Object.assign(l,upd);toast('Saved');
+}
+
+/* ---------- team ---------- */
+function viewTeam(){
+  var html='<div class="card"><h2>Team</h2><p class="muted" style="margin-bottom:14px">Girls on your team can enter their own leads under your name using the same entry link. Add them here and they will appear in the "Entered by" list.</p>'
+    +'<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">'
+    +'<div class="field" style="flex:1;min-width:180px"><label>Name</label><input id="tm-name" placeholder="Team member name"></div>'
+    +'<button class="btn btn-primary" onclick="addTeam()">Add team member</button></div></div>';
+  html+='<div class="card tblwrap"><table><thead><tr><th>Name</th><th>Leads entered</th><th>Active</th><th></th></tr></thead><tbody>';
+  if(!S.team.length)html+='<tr><td colspan="4" class="empty">No team members yet.</td></tr>';
+  S.team.forEach(function(t){
+    var n=S.leads.filter(function(l){return l.team_id===t.id}).length;
+    html+='<tr><td><strong>'+esc(t.name)+'</strong></td><td>'+n+'</td>'
+      +'<td><input type="checkbox" class="chk" '+(t.active?'checked':'')+' onchange="teamActive(\''+t.id+'\',this.checked)"></td>'
+      +'<td><button class="btn btn-ghost btn-sm" style="color:#a33" onclick="deleteTeam(\''+t.id+'\')">Remove</button></td></tr>';
+  });
+  html+='</tbody></table></div></div>';
+  return html;
+}
+async function addTeam(){
+  var name=document.getElementById('tm-name').value.trim();
+  if(!name){toast('Name needed');return}
+  await sb.from('raffle_team').insert({name:name});
+  toast(name+' added');await loadAll();render();
+}
+async function teamActive(id,val){
+  await sb.from('raffle_team').update({active:val}).eq('id',id);
+  var t=S.team.find(function(x){return x.id===id});if(t)t.active=val;
+}
+async function deleteTeam(id){
+  if(!confirm('Remove this team member? Their leads stay.'))return;
+  await sb.from('raffle_team').delete().eq('id',id);
+  await loadAll();render();
+}
+
+/* ---------- settings ---------- */
+function viewSettings(){
+  var pdf=S.settings.pdf_url||'';
+  return '<div class="card"><h2>Arbonne PDF</h2>'
+    +'<p class="muted" style="margin-bottom:14px">This PDF goes out with the follow-up email after a call. Upload it once here.</p>'
+    +(pdf?'<p style="margin-bottom:12px">Current PDF: <a href="'+pdf+'" target="_blank">'+esc(pdf.split('/').pop())+'</a></p>':'<p class="muted" style="margin-bottom:12px">No PDF uploaded yet.</p>')
+    +'<div class="field" style="max-width:340px"><input type="file" id="pdf-file" accept="application/pdf"></div>'
+    +'<button class="btn btn-primary" onclick="uploadPDF()">Upload PDF</button>'
+    +'</div>'
+    +'<div class="card"><h2>Entry link</h2><p class="muted" style="margin-bottom:10px">Share this link (or a box QR code) so people can enter themselves:</p>'
+    +'<div class="copyline" style="max-width:520px"><input readonly value="'+SITE_URL+'#/enter" id="entry-url"><button class="btn btn-soft btn-sm" onclick="navigator.clipboard.writeText(document.getElementById(\'entry-url\').value);toast(\'Copied\')">Copy</button></div>'
+    +'</div>'
+    +'<div class="card"><h2>Account</h2><p class="muted">Signed in as '+esc(S.session.user.email)+'</p></div>';
+}
+async function uploadPDF(){
+  var f=document.getElementById('pdf-file').files[0];
+  if(!f){toast('Choose a PDF file first');return}
+  var up=await sb.storage.from('raffle-assets').upload('arbonne.pdf',f,{upsert:true,contentType:'application/pdf'});
+  if(up.error){toast('Upload failed: '+up.error.message);return}
+  var url=SUPABASE_URL+'/storage/v1/object/public/raffle-assets/arbonne.pdf';
+  await sb.from('raffle_settings').upsert({key:'pdf_url',value:url});
+  S.settings.pdf_url=url;toast('PDF uploaded');render();
+}
+
+/* ---------- public entry ---------- */
+function renderEnter(app){
+  loadPublic().then(function(){
+    var active=S.boxes.filter(function(b){
+      var today=new Date().toISOString().slice(0,10);
+      if(b.date_from&&today<b.date_from)return false;
+      if(b.date_to&&today>b.date_to)return false;
+      return true;
+    });
+    var boxOpts=(active.length?active:S.boxes).map(function(b){
+      return '<option value="'+b.id+'"'+(S.boxParam&&String(b.box_number)===S.boxParam?' selected':'')+'>Box #'+b.box_number+' &middot; '+esc(b.place)+'</option>'}).join('');
+    app.innerHTML='<div class="entry-wrap"><div class="entry-card">'
+      +'<div class="brand" style="justify-content:center;margin-bottom:10px"><span class="dot">&#10048;</span></div>'
+      +'<h1>Win a Free Spa Party</h1>'
+      +'<div class="sub">enter the raffle &middot; everyone wins a little something</div>'
+      +'<form onsubmit="return submitEntry(event)">'
+      +'<div class="field"><label>Your name</label><input id="en-name" required></div>'
+      +'<div class="field"><label>Phone number</label><input id="en-phone" type="tel" required></div>'
+      +'<div class="field"><label>Email (optional)</label><input id="en-email" type="email"></div>'
+      +'<div class="field"><label>Raffle box</label><select id="en-box">'+boxOpts+'</select></div>'
+      +(S.team.length?'<div class="field"><label>Who invited you? (optional)</label><select id="en-team"><option value="">-</option>'+S.team.map(function(t){return '<option value="'+t.id+'">'+esc(t.name)+'</option>'}).join('')+'</select></div>':'')
+      +'<button class="btn btn-primary" type="submit">Enter the raffle</button>'
+      +'</form></div></div>';
+  });
+}
+async function submitEntry(e){
+  e.preventDefault();
+  var name=document.getElementById('en-name').value.trim();
+  var phone=document.getElementById('en-phone').value.trim();
+  if(!name||!phone)return false;
+  var row={name:name,phone:phone,phone_digits:digits(phone),
+    email:document.getElementById('en-email').value.trim(),
+    box_id:document.getElementById('en-box').value||null,
+    team_id:(document.getElementById('en-team')||{value:''}).value||null,
+    source:'qr'};
+  var r=await sb.from('raffle_leads').insert(row);
+  var card=document.querySelector('.entry-card');
+  if(r.error){card.innerHTML='<h1>Oops</h1><div class="sub">something went wrong, please try again</div>';return false}
+  card.innerHTML='<div class="success-check">&#10003;</div><h1>You are in!</h1><div class="sub">good luck &middot; we will be in touch soon</div>';
+  return false;
+}
+
+/* ---------- boot ---------- */
+window.addEventListener('hashchange',render);
+(async function(){
+  var r=await sb.auth.getSession();
+  S.session=r.data.session;
+  if(S.session)await loadAll();
+  render();
+})();
+</script>
+</body>
+</html>

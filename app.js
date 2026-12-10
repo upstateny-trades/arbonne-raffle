@@ -47,6 +47,7 @@ function boxIsActive(box) { const today = todayISO(); return box.start_date <= t
 function copyText(text, msg) { navigator.clipboard.writeText(text).then(() => showToast(msg || 'Copied.'), () => showToast('Copy failed - long-press to copy.', true)); }
 
 function showLogin() {
+  setMenuOpen(false);
   $('loginScreen').classList.remove('hidden');
   $('appShell').classList.add('hidden');
   if (!configured) {
@@ -76,7 +77,20 @@ async function loadData() {
   team = teamResult.data || [];
   $('navLeadCount').textContent = leads.length;
 }
+const mobileMenu = $('mobileMenuButton');
+const sidebar = document.querySelector('.sidebar');
+const mobileViewport = matchMedia('(max-width: 800px)');
+function setMenuOpen(open, restoreFocus = false) {
+  const isOpen = open && mobileViewport.matches;
+  sidebar.classList.toggle('open', isOpen);
+  mobileMenu.setAttribute('aria-expanded', String(isOpen));
+  mobileMenu.setAttribute('aria-label', isOpen ? 'Close menu' : 'Open menu');
+  mobileMenu.textContent = isOpen ? '×' : '☰';
+  if (!isOpen && restoreFocus && mobileViewport.matches) mobileMenu.focus();
+}
+
 function setPage(page) {
+  if (sidebar.classList.contains('open')) setMenuOpen(false, true);
   currentPage = page;
   const titles = {overview:'Overview', leads:'All leads', boxes:'Raffle boxes', parties:'Parties', team:'Team', settings:'Settings'};
   Object.keys(titles).forEach(key => $(`${key}Page`).classList.toggle('hidden', key !== page));
@@ -535,7 +549,12 @@ $('teamForm').addEventListener('submit', async (event) => {
 });
 $('clearFilters').addEventListener('click', () => { $('leadSearch').value=''; $('filterBox').value=''; $('filterInterest').value=''; $('filterFrom').value=''; $('filterTo').value=''; renderLeads(); });
 $('exportButton').addEventListener('click', exportCsv);
-$('mobileMenuButton').addEventListener('click', () => document.querySelector('.sidebar').classList.toggle('open'));
+mobileMenu.addEventListener('click', () => setMenuOpen(!sidebar.classList.contains('open')));
+$('navScrim')?.addEventListener('click', () => setMenuOpen(false, true));
+mobileViewport.addEventListener('change', () => setMenuOpen(false));
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && sidebar.classList.contains('open')) setMenuOpen(false, true);
+});
 $('logoutButton').addEventListener('click', async () => { await supabase.auth.signOut(); });
 $('copyEntryLink').addEventListener('click', () => copyText(ENTRY_URL, 'Entry link copied.'));
 $('copyQrLink').addEventListener('click', () => copyText($('qrLinkInput').value, 'Box link copied.'));

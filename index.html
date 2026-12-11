@@ -57,7 +57,7 @@ body{color:var(--ink);background:var(--cream)}
     @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
   </style>
   <script src="raffle-config-v5.js"></script>
-  <script type="module" src="1-raffle-app-v7.js"></script>
+  <script type="module" src="raffle-app-v8.js"></script>
 </head>
 <body>
   <div id="loginScreen" class="login-screen hidden">
@@ -93,6 +93,16 @@ body{color:var(--ink);background:var(--cream)}
         <div id="setupError" class="form-error" role="alert"></div>
         <button class="button button-primary login-submit" type="submit">Set password</button>
         <button class="text-button" type="button" id="leaveSetup">Back to sign in</button>
+      </form>
+      <button class="text-button" id="openAccessRequest" type="button">Request access</button>
+      <form id="accessRequestForm" class="login-form hidden">
+        <h2>Request access</h2>
+        <p class="muted">We’ll share your name and email with the raffle admins so they can review your request. This doesn’t create an account.</p>
+        <label for="requestName">Name</label><input id="requestName" autocomplete="name" maxlength="100" required />
+        <label for="requestEmail">Email address</label><input id="requestEmail" type="email" autocomplete="email" maxlength="254" required />
+        <p id="accessRequestStatus" aria-live="polite"></p>
+        <button type="submit" class="button button-primary">Send request</button>
+        <button type="button" id="backToRaffleLogin" class="text-button">Back to sign in</button>
       </form>
       <p class="login-footnote"><span class="lock-dot">●</span> Private workspace. Sign-in required.</p>
     </div>
@@ -197,6 +207,12 @@ body{color:var(--ink);background:var(--cream)}
 
       <section id="settingsPage" class="page-view hidden">
         <div class="page-intro-row"><div><p class="eyebrow">MAKE IT YOUR OWN</p><h1>Settings</h1><p class="muted">Manage the information email sent to interested leads.</p></div></div>
+        <div id="accessReview" class="content-card settings-card hidden" style="margin-bottom:20px">
+          <p class="eyebrow">TEAM ACCESS</p><h3>Access requests</h3>
+          <p class="muted">Confirm the name and email before sending a setup invite. The email address is provided by the requester and has not been verified.</p>
+          <p id="accessReviewStatus" class="muted" aria-live="polite"></p>
+          <ul id="accessRequestList" style="padding:0;list-style:none"></ul>
+        </div>
         <div class="settings-grid">
           <div class="content-card settings-card" data-owner-only><div class="settings-icon">✉</div><p class="eyebrow">FOLLOW-UP EMAIL</p><h3>Arbonne business information PDF</h3><p class="muted">Upload the PDF she wants to share. The lead's email button will send this file with a prepared message.</p><div class="upload-area"><input id="pdfUpload" type="file" accept="application/pdf" /><label for="pdfUpload"><span class="upload-symbol">↑</span><strong id="pdfUploadLabel">Choose your Arbonne PDF</strong><small>PDF file only · Upload replaces the current file</small></label></div><div id="pdfStatus" class="inline-status">No PDF uploaded yet.</div></div>
           <div class="content-card settings-card"><div class="settings-icon blush-icon">▤</div><p class="eyebrow">SELF-ENTRY LINK</p><h3>QR self-entry</h3><p class="muted">People at a box can enter the raffle from their phone. Each box's card has its own QR code. The general entry link is:</p><div class="link-row"><input id="entryLinkInput" type="text" readonly /><button class="text-button" id="copyEntryLink" type="button">Copy</button></div><p class="muted small" style="margin-top:12px">Entries made through this link appear in All leads with the box already linked.</p></div>
